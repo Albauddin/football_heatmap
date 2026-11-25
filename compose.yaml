@@ -1,0 +1,12 @@
+services:
+  football_heatmap:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: football_heatmap:dev
+    container_name: football_heatmap_dev
+    volumes:
+      - .:/workspace
+    working_dir: /workspace
+    stdin_open: true
+    tty: true
