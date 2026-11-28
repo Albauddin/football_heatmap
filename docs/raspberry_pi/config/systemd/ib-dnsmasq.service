@@ -1,0 +1,13 @@
+[Unit]
+Description=IB WiFi DHCP Server
+Requires=ib-hotspot-interface.service
+After=ib-hotspot-interface.service
+
+[Service]
+Type=simple
+ExecStart=/usr/sbin/dnsmasq --no-daemon --conf-file=/etc/dnsmasq-ap0.conf
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

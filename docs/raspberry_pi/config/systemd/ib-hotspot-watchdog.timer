@@ -1,0 +1,11 @@
+[Unit]
+Description=Periodic IB WiFi Network Health Check
+
+[Timer]
+OnBootSec=60s
+OnUnitInactiveSec=30s
+AccuracySec=1s
+Unit=ib-hotspot-watchdog.service
+
+[Install]
+WantedBy=timers.target

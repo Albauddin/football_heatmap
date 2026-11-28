@@ -1,0 +1,14 @@
+[Unit]
+Description=IB WiFi Virtual Access Point Interface
+Wants=NetworkManager.service
+Requires=sys-subsystem-net-devices-wlan0.device
+After=NetworkManager.service sys-subsystem-net-devices-wlan0.device
+
+[Service]
+Type=oneshot
+ExecStartPre=-/usr/bin/nm-online -s -q -t 15
+ExecStart=/usr/local/sbin/ib-hotspot-interface.sh
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
