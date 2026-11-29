@@ -1,7 +1,0 @@
-[Unit]
-Description=IB WiFi Network Health Check and Recovery
-After=NetworkManager.service ib-hotspot-interface.service
-
-[Service]
-Type=oneshot
-ExecStart=/usr/local/sbin/ib-hotspot-watchdog.sh

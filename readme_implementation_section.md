@@ -12,7 +12,7 @@ Platform-specific implementation guides are organized by technical topic. The pr
 
 | Topic | Status |
 | --- | --- |
-| [Networking implementation](docs/raspberry_pi/networking_implementation.md) | Implemented and functionally validated |
+| [Networking implementation](https://github.com/Albauddin/raspberry_pi_networking) | Implemented and functionally validated |
 | Docker runtime environment (ARM64) | Planned documentation |
 | System optimization and headless operation | Planned |
 | Camera integration | Planned |

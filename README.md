@@ -21,7 +21,7 @@ From the repository root, run `docker compose run --build --rm football_heatmap`
 | Platform | Topic | Status |
 | --- | --- | --- |
 | Laptop | [Docker development environment, GPU and CUDA configuration, and application dependencies](docs/laptop/README.md) | Docker scaffold available. CUDA and application dependencies are pending. |
-| Raspberry Pi | [Networking implementation](docs/raspberry_pi/networking_implementation.md) | Completed and functionally validated |
+| Raspberry Pi | [Networking implementation](https://github.com/Albauddin/raspberry_pi_networking) | Completed and functionally validated |
 | Raspberry Pi | Docker runtime environment (ARM64) | In progress |
 | Raspberry Pi | System optimization | Planned |
 | Raspberry Pi | Camera integration | Planned |
@@ -30,7 +30,7 @@ From the repository root, run `docker compose run --build --rm football_heatmap`
 
 ## Results and limitations
 
-Preliminary Raspberry Pi networking tests validated offline hotspot and SSH access, upstream Wi-Fi reconnection, and recovery of hotspot components. The [networking results](docs/raspberry_pi/networking_implementation.md#benchmark-and-validation) cover throughput, latency, and the single-radio limitation. Application accuracy, frame rate, and streaming performance remain to be evaluated.
+Preliminary Raspberry Pi networking tests validated offline hotspot and SSH access, upstream Wi-Fi reconnection, and recovery of hotspot components. The [standalone networking project](https://github.com/Albauddin/raspberry_pi_networking) documents throughput, latency, and the single-radio limitation. Application accuracy, frame rate, and streaming performance remain to be evaluated.
 
 ## Development roadmap
 
