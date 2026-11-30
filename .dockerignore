@@ -1,0 +1,12 @@
+.git/
+__pycache__/
+*.pyc
+.venv/
+*.pt
+*.onnx
+runs/
+data/
+.env
+# Model weights and generated outputs
+models/
+outputs/

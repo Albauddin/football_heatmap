@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# AI model weights
+*.pt
+*.onnx
+
+# Generated inference results
+runs/
+
+# Local environment
+.env
+
+# Local datasets
+data/*
+!data/.gitkeep
+# Model weights and generated outputs
+models/
+outputs/

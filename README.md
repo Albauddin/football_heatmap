@@ -12,19 +12,16 @@ The planned pipeline is camera capture → YOLO person detection → ByteTrack m
 | Raspberry Pi 5 (4 GB, ARM64) | Portable edge deployment |
 | Android tablet | SSH administration and planned dashboard viewing |
 
-## Development quick start
-
-From the repository root, run `docker compose run --build --rm football_heatmap` to open a development shell. The current Compose configuration requests GPU access. See the [laptop setup guide](docs/laptop/README.md) for host prerequisites and verification.
-
 ## Implementation documentation
+
+M1 established a GPU-accelerated Ubuntu 24.04 Docker environment on Windows 11 with WSL 2. Validation covered CUDA-enabled PyTorch, Python dependency consistency, and YOLO11n person detection on the laptop GPU.
 
 | Platform | Topic | Status |
 | --- | --- | --- |
-| Laptop | [Docker development environment, GPU and CUDA configuration, and application dependencies](docs/laptop/README.md) | Docker scaffold available. CUDA and application dependencies are pending. |
+| Laptop | [Development guides](docs/laptop/README.md) · [M1 GPU-accelerated Docker environment](docs/laptop/01_docker_environment.md) | Completed |
 | Raspberry Pi | [Networking implementation](https://github.com/Albauddin/raspberry_pi_networking) | Completed and functionally validated |
 | Raspberry Pi | Docker runtime environment (ARM64) | In progress |
 | Raspberry Pi | System optimization | Planned |
-| Raspberry Pi | Camera integration | Planned |
 | Raspberry Pi | Inference optimization | Planned |
 | Raspberry Pi | Power management | Planned |
 
@@ -34,4 +31,4 @@ Preliminary Raspberry Pi networking tests validated offline hotspot and SSH acce
 
 ## Development roadmap
 
-Bring up the Pi container runtime, integrate the camera, and develop the detection, tracking, projection, and dashboard stages. Use end-to-end measurements on the Pi to guide inference, system, and power optimization.
+**M2 Camera Acquisition is next.** Later work includes the detection, tracking, projection, and dashboard stages. End-to-end measurements on the Raspberry Pi will guide inference, system, and power optimization.
