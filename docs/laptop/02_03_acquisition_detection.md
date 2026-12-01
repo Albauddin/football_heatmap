@@ -130,6 +130,10 @@ Physical camera acquisition remains unvalidated. `FrameSource` accepts integer c
 
 `PersonDetector` loads `models/yolo11n.pt` once. Each prediction uses GPU index 0 by default, COCO class 0 (person), confidence 0.25 and disabled verbose logging. `--imgsz` controls the YOLO inference size while acquisition remains at 1920 × 1080.
 
+![YOLO person detections on an indoor football court](assets/m2_m3/Screenshot%202026-12-01%20030824.png)
+
+*OpenCV visualization of a recorded frame with YOLO person bounding boxes and confidence scores.*
+
 ### Resolution and confidence
 
 | Inference size | Persons in reference frame | Mean persons/frame offline | Preprocess ms | Inference ms | Postprocess ms | Model-stage total ms |
