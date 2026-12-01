@@ -1,13 +1,23 @@
+
 services:
   football_heatmap:
     build:
       context: .
       dockerfile: Dockerfile
+
     image: football_heatmap:dev
     container_name: football_heatmap_dev
+
+    environment:
+      - DISPLAY=${DISPLAY}
+
     volumes:
       - .:/workspace
+      - /mnt/wslg/.X11-unix:/tmp/.X11-unix:ro
+
     working_dir: /workspace
+
+    gpus: all
+
     stdin_open: true
     tty: true
-    gpus: all

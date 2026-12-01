@@ -8,6 +8,8 @@ RUN apt-get update && apt-get install -y \
     git \
     libgl1 \
     libglib2.0-0t64 \
+    libsm6 \
+    libice6 \
     && rm -rf /var/lib/apt/lists/*
 
 RUN python3 -m venv /opt/venv
