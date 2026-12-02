@@ -21,14 +21,15 @@ M1 established a GPU-accelerated Ubuntu 24.04 Docker environment on Windows 11 w
 | Laptop | [Development guides](docs/laptop/README.md) · [M1 GPU-accelerated Docker environment](docs/laptop/01_docker_environment.md) | Completed |
 | Raspberry Pi | [Networking implementation](https://github.com/Albauddin/raspberry_pi_networking) | Completed and functionally validated |
 | Raspberry Pi | Docker runtime environment (ARM64) | In progress |
+| Raspberry Pi 5 | [M2 Camera Acquisition supplement — iPhone RTSP feasibility test](docs/acquisition/iphone_rtsp.md) | Validated |
 | Raspberry Pi | System optimization | Planned |
 | Raspberry Pi | Inference optimization | Planned |
 | Raspberry Pi | Power management | Planned |
 
 ## Results and limitations
 
-Preliminary Raspberry Pi networking tests validated offline hotspot and SSH access, upstream Wi-Fi reconnection, and recovery of hotspot components. The [standalone networking project](https://github.com/Albauddin/raspberry_pi_networking) documents throughput, latency, and the single-radio limitation. Application accuracy, frame rate, and streaming performance remain to be evaluated.
+Preliminary Raspberry Pi networking tests validated offline hotspot and SSH access, upstream Wi-Fi reconnection, and recovery of hotspot components. The [standalone networking project](https://github.com/Albauddin/raspberry_pi_networking) documents throughput, latency, and the single-radio limitation. The Raspberry Pi 5 decoded the iPhone stream at 60 FPS in real time. End-to-end application accuracy, frame rate, and latency remain to be evaluated.
 
 ## Development roadmap
 
-**M2 Camera Acquisition is next.** Later work includes the detection, tracking, projection, and dashboard stages. End-to-end measurements on the Raspberry Pi will guide inference, system, and power optimization.
+**M4 Field Detection and Calibration is next.** Later work includes tracking, projection, and the dashboard. End-to-end measurements on the Raspberry Pi will guide inference, system, and power optimization.
