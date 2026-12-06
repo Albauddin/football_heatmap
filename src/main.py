@@ -3,6 +3,7 @@ import argparse
 import time
 import cv2
 import numpy as np
+import json
 
 from pathlib import Path
 from src.acquisition import FrameSource
@@ -11,6 +12,10 @@ from src.scheduler import FrameScheduler
 from src.profiler import PipelineProfiler
 from src.field_filter import FieldFilter
 
+from src.visualization import draw_detection_points
+
+from collections import Counter
+from src.tracking import extract_tracking_frame
 
 def parse_args():
     parser = argparse.ArgumentParser(
@@ -58,22 +63,62 @@ def parse_args():
         help="Detection visualization style",
     )
 
+    parser.add_argument(
+        "--track",
+        action="store_true",
+        help="Enable multi-object tracking",
+    )
+
+    parser.add_argument(
+        "--tracker",
+        default="configs/bytetrack.yaml",
+        help="Tracker configuration file",
+    )
+
+    parser.add_argument(
+        "--track-conf",
+        type=float,
+        default=0.1,
+        help="Detection confidence threshold for tracking",
+    )
+
+    parser.add_argument(
+        "--save-tracks",
+        action="store_true",
+        help="Export tracking observations to JSONL",
+    )
+
+    parser.add_argument(
+        "--tracks-output",
+        type=Path,
+        default=Path("outputs/tracking_data.jsonl"),
+        help="Tracking data output file",
+    )
+
     return parser.parse_args()
 
 
 def main():
     args = parse_args()
 
+    if args.save_tracks and not args.track:
+        raise ValueError(
+            "--save-tracks requires --track"
+        )
+    
     profiler = PipelineProfiler(enabled=args.profile)
 
     source = FrameSource(args.source)
     writer = None
+    tracks_file = None
 
     try:
         detector = PersonDetector(
             model_path=args.model,
             imgsz=args.imgsz,
             conf=args.conf,
+            track_conf=args.track_conf,
+            tracker=args.tracker,
         )
 
         properties = source.get_properties()
@@ -145,6 +190,23 @@ def main():
                     "Cannot open video writer"
                 )
 
+        if args.save_tracks:
+
+            args.tracks_output.parent.mkdir(
+                parents=True,
+                exist_ok=True,
+            )
+
+            tracks_file = args.tracks_output.open(
+                "w",
+                encoding="utf-8",
+            )
+
+            print(
+                f"Tracking export: "
+                f"{args.tracks_output}"
+            )
+
         print("Warming up detection model...")
 
         warmup_frame = np.zeros(
@@ -165,6 +227,13 @@ def main():
         total_detections = 0
         accepted_detections = 0
         rejected_detections = 0
+
+        track_observations = Counter()
+        track_first_seen = {}
+        track_last_seen = {}
+
+        total_track_observations = 0
+        empty_tracking_frames = 0
 
         start = time.perf_counter()
 
@@ -195,8 +264,15 @@ def main():
                     skipped_frames += 1
                     continue
 
-            with profiler.measure("detection"):
-                result = detector.detect(frame)
+            if args.track:
+
+                with profiler.measure("detection_tracking"):
+                    result = detector.track(frame)
+
+            else:
+
+                with profiler.measure("detection"):
+                    result = detector.detect(frame)
 
             detection_count = (
                 len(result.boxes)
@@ -246,12 +322,64 @@ def main():
                 detection_count - kept_count
             )
 
+            if args.track:
+
+                with profiler.measure("tracking_data"):
+
+                    tracking_frame = extract_tracking_frame(
+                        result=result,
+                        frame_index=frame_index,
+                        timestamp_s=frame_index / fps,
+                    )
+
+                    if not tracking_frame.players:
+                        empty_tracking_frames += 1
+
+                    for player in tracking_frame.players:
+
+                        track_id = player.track_id
+                        timestamp = tracking_frame.timestamp_s
+
+                        track_observations[track_id] += 1
+
+                        track_first_seen.setdefault(
+                            track_id,
+                            timestamp,
+                        )
+
+                        track_last_seen[track_id] = timestamp
+
+                    total_track_observations += len(
+                        tracking_frame.players
+                    )
+
+                if tracks_file is not None:
+
+                    with profiler.measure("tracking_export"):
+
+                        tracks_file.write(
+                            json.dumps(
+                                tracking_frame.to_dict(),
+                                separators=(",", ":"),
+                            ) + "\n"
+                        )
+
             frame_count += 1
 
             if args.show or args.save_video:
 
                 with profiler.measure("rendering"):
-                    annotated_frame = result.plot()
+
+                    if args.render_mode == "points":
+
+                        annotated_frame = draw_detection_points(
+                            frame,
+                            result,
+                        )
+
+                    else:
+
+                        annotated_frame = result.plot()
 
                 if writer is not None:
                     with profiler.measure("encoding"):
@@ -286,7 +414,16 @@ def main():
         print(f"Elapsed time: {elapsed:.2f} s")
         print(f"Pipeline FPS: {frame_count / elapsed:.2f}")
 
-        print("\n=== Detection statistics ===")
+        print("\n=== Pipeline statistics ===")
+
+        print(
+            f"Tracking: "
+            f"{'Enabled' if args.track else 'Disabled'}"
+        )
+
+        if args.track:
+            print(f"Tracker: {args.tracker}")
+            print(f"Tracking confidence: {args.track_conf}")
 
         print(
             f"Field filtering: "
@@ -324,6 +461,60 @@ def main():
         if args.save_video:
             print(f"Output: {args.output}")
 
+        if args.track:
+
+            print("\n=== Tracking statistics ===")
+
+            print(
+                f"Unique track IDs: "
+                f"{len(track_observations)}"
+            )
+
+            print(
+                f"Total track observations: "
+                f"{total_track_observations}"
+            )
+
+            print(
+                f"Empty tracking frames: "
+                f"{empty_tracking_frames}"
+            )
+
+            if frame_count > 0:
+
+                print(
+                    f"Average tracks/frame: "
+                    f"{total_track_observations / frame_count:.2f}"
+                )
+
+            print("\n=== Individual tracks ===")
+
+            for track_id, count in sorted(
+                track_observations.items(),
+                key=lambda item: item[1],
+                reverse=True,
+            ):
+
+                first_seen = track_first_seen[track_id]
+                last_seen = track_last_seen[track_id]
+
+                span = last_seen - first_seen
+
+                print(
+                    f"ID {track_id:4d} | "
+                    f"Observations: {count:6d} | "
+                    f"First: {first_seen:8.2f} s | "
+                    f"Last: {last_seen:8.2f} s | "
+                    f"Span: {span:8.2f} s"
+                )
+
+            if args.save_tracks:
+
+                print(
+                    f"\nTracking data saved: "
+                    f"{args.tracks_output}"
+                )
+
         profiler.report()
 
 
@@ -336,6 +527,9 @@ def main():
 
         if args.show:
             cv2.destroyAllWindows()
+
+        if tracks_file is not None:
+            tracks_file.close()
 
 
 if __name__ == "__main__":
