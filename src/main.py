@@ -9,6 +9,7 @@ from src.acquisition import FrameSource
 from src.detection import PersonDetector
 from src.scheduler import FrameScheduler
 from src.profiler import PipelineProfiler
+from src.field_filter import FieldFilter
 
 
 def parse_args():
@@ -43,6 +44,20 @@ def parse_args():
 
     parser.add_argument("--profile", action="store_true")
 
+    parser.add_argument(
+        "--calibration",
+        type=Path,
+        default=None,
+        help="Path to a confirmed field calibration JSON",
+    )
+
+    parser.add_argument(
+        "--render-mode",
+        choices=["boxes", "points"],
+        default="boxes",
+        help="Detection visualization style",
+    )
+
     return parser.parse_args()
 
 
@@ -67,6 +82,26 @@ def main():
         height = properties["height"]
         fps = properties["fps"]
 
+        field_filter = None
+
+        if args.calibration is not None:
+
+            field_filter = FieldFilter(
+                args.calibration
+            )
+
+            if (
+                width != field_filter.width
+                or height != field_filter.height
+            ):
+
+                raise ValueError(
+                    f"Source resolution {width}x{height} "
+                    f"does not match calibration "
+                    f"{field_filter.width}x"
+                    f"{field_filter.height}"
+                )
+            
         scheduler = None
 
         if args.realtime:
@@ -127,6 +162,10 @@ def main():
         source_frame_count = 0
         skipped_frames = 0
 
+        total_detections = 0
+        accepted_detections = 0
+        rejected_detections = 0
+
         start = time.perf_counter()
 
         while True:
@@ -158,6 +197,54 @@ def main():
 
             with profiler.measure("detection"):
                 result = detector.detect(frame)
+
+            detection_count = (
+                len(result.boxes)
+                if result.boxes is not None
+                else 0
+            )
+
+            total_detections += detection_count
+
+            if field_filter is not None:
+
+                with profiler.measure("field_filtering"):
+
+                    field_filter.validate_frame(frame)
+
+                    if detection_count > 0:
+
+                        boxes = (
+                            result.boxes.xyxy
+                            .cpu()
+                            .numpy()
+                        )
+
+                        accepted = field_filter.filter_boxes(
+                            boxes
+                        )
+
+                        indices = np.flatnonzero(
+                            accepted
+                        ).tolist()
+
+                        result = result[indices]
+
+                        kept_count = len(indices)
+
+                    else:
+
+                        kept_count = 0
+
+            else:
+
+                kept_count = detection_count
+
+            accepted_detections += kept_count
+
+            rejected_detections += (
+                detection_count - kept_count
+            )
 
             frame_count += 1
 
@@ -198,6 +285,41 @@ def main():
         print(f"Frames skipped: {skipped_frames}")
         print(f"Elapsed time: {elapsed:.2f} s")
         print(f"Pipeline FPS: {frame_count / elapsed:.2f}")
+
+        print("\n=== Detection statistics ===")
+
+        print(
+            f"Field filtering: "
+            f"{'Enabled' if field_filter else 'Disabled'}"
+        )
+
+        print(f"Total detections: {total_detections}")
+        print(f"Accepted detections: {accepted_detections}")
+        print(f"Rejected detections: {rejected_detections}")
+
+        if frame_count > 0:
+
+            print(
+                f"Average raw detections/frame: "
+                f"{total_detections / frame_count:.2f}"
+            )
+
+            print(
+                f"Average accepted detections/frame: "
+                f"{accepted_detections / frame_count:.2f}"
+            )
+
+        if total_detections > 0:
+
+            rejection_ratio = (
+                rejected_detections
+                / total_detections * 100
+            )
+
+            print(
+                f"Rejection ratio: "
+                f"{rejection_ratio:.2f}%"
+            )
 
         if args.save_video:
             print(f"Output: {args.output}")

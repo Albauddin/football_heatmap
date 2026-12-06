@@ -10,6 +10,12 @@ RUN apt-get update && apt-get install -y \
     libglib2.0-0t64 \
     libsm6 \
     libice6 \
+    libegl1 \
+    libxcb-cursor0 \
+    libxkbcommon-x11-0 \
+    libxcb-icccm4 \
+    libxcb-keysyms1 \
+    libxcb-xkb1 \
     && rm -rf /var/lib/apt/lists/*
 
 RUN python3 -m venv /opt/venv
